@@ -1,0 +1,10 @@
+.DS_Store
+build*/
+.build/
+VibeLift.xcodeproj/
+xcuserdata/
+__pycache__/
+# Your training and the key live in ~/Library/Application Support/VibeLift. These are a safety net.
+*.db
+*.db-*
+key

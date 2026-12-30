@@ -1,0 +1,80 @@
+name: VibeLift
+options:
+  bundleIdPrefix: com.bastien
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: 29XMPG3827
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  LiftCore: { path: Core }
+targets:
+  VibeLift:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - package: LiftCore
+      - target: VibeLiftLive
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bastien.vibelift
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: App/VibeLift.entitlements
+      properties: { com.apple.developer.healthkit: true }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Vibe Lift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: "" }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: Vibe Lift fills in your runs, rides and weight, and sends them to your own Mac.
+        # Only the simulator build writes, to have something to read.
+        NSHealthUpdateUsageDescription: Vibe Lift adds test data in the simulator.
+        # Plain HTTP, to Tailscale names only. Tailscale encrypts the traffic.
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            ts.net: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: true }
+          NSAllowsLocalNetworking: true
+  VibeLiftLive:
+    type: app-extension
+    platform: iOS
+    sources: [Live, Shared]
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bastien.vibelift.live
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) LIVE_EXTENSION
+    info:
+      path: Live/Info.plist
+      properties:
+        CFBundleDisplayName: Vibe Lift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  VibeLiftUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    dependencies: [{ target: VibeLift }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.bastien.vibelift.uitests } }
+schemes:
+  VibeLift:
+    build: { targets: { VibeLift: all } }
+    test: { targets: [VibeLiftUITests] }
