@@ -140,6 +140,8 @@ final class DemoTests: XCTestCase {
     func testRest() {
         XCTAssert(app.buttons["confirm"].waitForExistence(timeout: 20))
         app.buttons["Tuesday, Easy run"].tap(); shoot("7-run", after: 1_800_000)
+        app.buttons["Wednesday, Lift B"].tap(); shoot("23-wednesday")
+        XCTAssertLessThan(app.staticTexts["Wednesday"].frame.height, 60)     // on one line
         app.buttons["Sunday, Long run"].tap(); shoot("8-planned")
         app.buttons["Done as planned"].tap(); shoot("9-reported")
         app.buttons["Friday, Rest"].tap(); shoot("10-rest")

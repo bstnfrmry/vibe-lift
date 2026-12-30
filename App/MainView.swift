@@ -110,6 +110,8 @@ struct MainView: View {
                 Text(shown.date.formatted(.dateTime.weekday(.wide))).font(.system(size: 42, weight: .bold, design: .rounded))
                     .contentTransition(.numericText()).accessibilityAddTraits(.isHeader)
             }
+            // Wednesday next to three buttons is a tight fit.
+            .lineLimit(1).minimumScaleFactor(0.7)
             Spacer()
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
