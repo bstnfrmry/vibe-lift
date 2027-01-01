@@ -206,11 +206,11 @@ struct WeekStrip: View {
     private func days(_ monday: Day) -> some View {
         HStack(spacing: 0) {
             ForEach(0..<7, id: \.self) { i in
-                let d = monday.adding(i), all = store.week(of: d)?.sessions(on: d) ?? [], s = all.first { $0.kind == .lift } ?? all.first
+                let d = monday.adding(i), all = store.week(of: d)?.sessions(on: d) ?? []
                 Button { go(d) } label: {
                     VStack(spacing: 7) {
                         Text(d.date.formatted(.dateTime.weekday(.narrow))).font(.caption2.weight(.semibold)).foregroundStyle(d == store.today ? .white : .white.opacity(0.45))
-                        dot(s, all)
+                        dot(all)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { if d == shown { Capsule().fill(.white.opacity(0.1)).matchedGeometryEffect(id: monday, in: space) } }
@@ -224,17 +224,27 @@ struct WeekStrip: View {
         }
         .animation(.bouncy(duration: 0.4), value: shown)
     }
-    @ViewBuilder private func dot(_ s: Session?, _ all: [Session]) -> some View {
-        let kind = s?.kind ?? .rest, progress = all.isEmpty ? 0 : all.map(store.progress).reduce(0, +) / Double(all.count), full = progress >= 1 && kind != .rest
+    /// An icon per activity, each with its own part of the ring.
+    @ViewBuilder private func dot(_ all: [Session]) -> some View {
+        let active = all.filter { $0.kind != .rest }, several = active.count > 1, full = !active.isEmpty && active.allSatisfy { store.progress($0) >= 1 }
         ZStack {
-            Circle().stroke(.white.opacity(kind == .rest ? 0 : 0.12), lineWidth: 2.5)
-            if kind != .rest { Circle().trim(from: 0, to: progress).stroke(Color.lift, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)) }
-            if all.isEmpty { Circle().fill(.white.opacity(0.2)).frame(width: 4, height: 4) } else { Image(systemName: kind.icon).font(.system(size: 12, weight: .bold)).foregroundStyle(full ? Color.lift : .white.opacity(kind == .rest ? 0.3 : 0.65)) }
+            if all.isEmpty { Circle().fill(.white.opacity(0.2)).frame(width: 4, height: 4) }
+            else if active.isEmpty { icon(.rest, 12).foregroundStyle(.white.opacity(0.3)) }
+            ForEach(Array(active.enumerated()), id: \.element.id) { i, s in
+                let share = 1 / Double(active.count), gap = several ? 0.05 : 0, length = share - gap * 2, progress = min(1, store.progress(s))
+                // Two split the ring on the diagonal: the first one is at the top left.
+                let start = several ? 135 + 360 * share * Double(i) : -90, middle = (start + 180 * share) * .pi / 180
+                Circle().trim(from: gap, to: gap + length).stroke(.white.opacity(0.12), style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(start))
+                if progress > 0 { Circle().trim(from: gap, to: gap + length * progress).stroke(Color.lift, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(start)) }
+                icon(s.kind, several ? 9 : 12).foregroundStyle(progress >= 1 ? Color.lift : .white.opacity(0.65))
+                    .offset(x: several ? cos(middle) * 7 : 0, y: several ? sin(middle) * 7 : 0)
+            }
         }
         .frame(width: 32, height: 32)
         .shadow(color: full ? Color.lift.opacity(0.3) : .clear, radius: 6)
-        .animation(.smooth, value: progress)
+        .animation(.smooth, value: active.map(store.progress))
     }
+    private func icon(_ kind: Session.Kind, _ size: Double) -> some View { Image(systemName: kind.icon).font(.system(size: size, weight: .bold)) }
 }
 
 /// What matters this week, in full.
